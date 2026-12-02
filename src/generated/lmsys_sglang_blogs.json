@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T12:04:28.843965Z",
+  "generatedAt": "2026-12-02T00:07:34.306629Z",
   "sourceRepo": "https://github.com/lm-sys/lm-sys.github.io/tree/main/blog",
   "keywords": [
     "sglang",
@@ -10,9 +10,16 @@
     "sglang diffusion"
   ],
   "maxCards": 6,
-  "totalBlogFilesScanned": 153,
+  "totalBlogFilesScanned": 154,
   "cardsPublished": 6,
   "posts": [
+    {
+      "slug": "2026-12-01-amazon-ergo",
+      "title": "SGLang and Miles Add Day-0 Support for Amazon Ergo",
+      "url": "https://lmsys.org/blog/2026-12-01-amazon-ergo/",
+      "image": "https://lmsys.org/images/blog/amazon-ergo/cover.png",
+      "date": "December 1, 2026"
+    },
     {
       "slug": "2026-11-30-project-iris",
       "title": "Safety monitoring in SGLang: Reflection's AI safety tools add activation monitors and per-token content classification",
@@ -47,13 +54,6 @@
       "url": "https://lmsys.org/blog/2026-11-19-deepseek-v41-h20/",
       "image": "https://lmsys.org/images/blog/deepseek-v41-h20/cover.png",
       "date": "November 19, 2026"
-    },
-    {
-      "slug": "2026-11-18-humming-sglang",
-      "title": "Humming in SGLang: Flexible Low-Bit Kernels for Efficient MoE Serving",
-      "url": "https://lmsys.org/blog/2026-11-18-humming-sglang/",
-      "image": "https://lmsys.org/images/blog/humming-sglang/humming_sgl_preview.png",
-      "date": "November 18, 2026"
     }
   ]
 }

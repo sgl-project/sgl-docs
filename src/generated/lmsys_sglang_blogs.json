@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T12:03:18.407233Z",
+  "generatedAt": "2026-12-05T00:05:45.216599Z",
   "sourceRepo": "https://github.com/lm-sys/lm-sys.github.io/tree/main/blog",
   "keywords": [
     "sglang",
@@ -10,9 +10,16 @@
     "sglang diffusion"
   ],
   "maxCards": 6,
-  "totalBlogFilesScanned": 155,
+  "totalBlogFilesScanned": 156,
   "cardsPublished": 6,
   "posts": [
+    {
+      "slug": "2026-12-04-sglang-v1",
+      "title": "Announcing SGLang v1.0",
+      "url": "https://lmsys.org/blog/2026-12-04-sglang-v1/",
+      "image": "https://lmsys.org/images/blog/sglang-v1/cover.png",
+      "date": "December 4, 2026"
+    },
     {
       "slug": "2026-12-02-paged-experts",
       "title": "Paged Experts: Serving MoE Models Larger Than Your GPU in SGLang",
@@ -46,13 +53,6 @@
       "title": "True On-Policy RL: Bit-Exact Rollout and Training with SGLang and Miles",
       "url": "https://lmsys.org/blog/2026-11-23-miles-true-on-policy/",
       "image": "https://lmsys.org/images/blog/miles-true-on-policy/preview.jpg",
-      "date": "November 23, 2026"
-    },
-    {
-      "slug": "2026-11-23-ernie55-flash-low-latency",
-      "title": "Toward the Decode Limit: ERNIE 5.5 Flash at 1074 tokens/s on SGLang",
-      "url": "https://lmsys.org/blog/2026-11-23-ernie55-flash-low-latency/",
-      "image": "https://lmsys.org/images/blog/ernie55-flash-low-latency/decode-progress.png",
       "date": "November 23, 2026"
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T12:03:48.645657Z",
+  "generatedAt": "2026-12-12T00:06:43.326927Z",
   "sourceRepo": "https://github.com/lm-sys/lm-sys.github.io/tree/main/blog",
   "keywords": [
     "sglang",
@@ -10,9 +10,16 @@
     "sglang diffusion"
   ],
   "maxCards": 6,
-  "totalBlogFilesScanned": 156,
+  "totalBlogFilesScanned": 157,
   "cardsPublished": 6,
   "posts": [
+    {
+      "slug": "2026-12-11-sglang-generative-retrieval",
+      "title": "Generative Retrieval in SGLang: Production-Scale Constrained Beam Search",
+      "url": "https://lmsys.org/blog/2026-12-11-sglang-generative-retrieval/",
+      "image": "https://lmsys.org/images/blog/sglang-generative-retrieval/fig1-gr-overview.png",
+      "date": "December 11, 2026"
+    },
     {
       "slug": "2026-12-04-sglang-v1",
       "title": "Announcing SGLang v1.0",
@@ -47,13 +54,6 @@
       "url": "https://lmsys.org/blog/2026-11-27-sglang-intel/",
       "image": "https://lmsys.org/images/blog/2026-11-25-sglang-intel/architecture.png",
       "date": "November 27, 2026"
-    },
-    {
-      "slug": "2026-11-23-miles-true-on-policy",
-      "title": "True On-Policy RL: Bit-Exact Rollout and Training with SGLang and Miles",
-      "url": "https://lmsys.org/blog/2026-11-23-miles-true-on-policy/",
-      "image": "https://lmsys.org/images/blog/miles-true-on-policy/preview.jpg",
-      "date": "November 23, 2026"
     }
   ]
 }

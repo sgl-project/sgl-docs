@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T12:03:03.675851Z",
+  "generatedAt": "2026-12-17T00:04:54.982293Z",
   "sourceRepo": "https://github.com/lm-sys/lm-sys.github.io/tree/main/blog",
   "keywords": [
     "sglang",
@@ -10,9 +10,16 @@
     "sglang diffusion"
   ],
   "maxCards": 6,
-  "totalBlogFilesScanned": 158,
+  "totalBlogFilesScanned": 159,
   "cardsPublished": 6,
   "posts": [
+    {
+      "slug": "2026-12-16-glm53-mxfp4-h200",
+      "title": "Efficient GLM-5.3-Flash-MXFP4 Serving on H200: Turning Memory Savings into Throughput",
+      "url": "https://lmsys.org/blog/2026-12-16-glm53-mxfp4-h200/",
+      "image": "https://lmsys.org/images/blog/glm53-mxfp4-h200/cover.png",
+      "date": "December 16, 2026"
+    },
     {
       "slug": "2026-12-11-sglang-generative-retrieval",
       "title": "Generative Retrieval in SGLang: Production-Scale Constrained Beam Search",
@@ -47,13 +54,6 @@
       "url": "https://lmsys.org/blog/2026-12-01-amazon-ergo/",
       "image": "https://lmsys.org/images/blog/amazon-ergo/cover.png",
       "date": "December 1, 2026"
-    },
-    {
-      "slug": "2026-11-30-project-iris",
-      "title": "Safety monitoring in SGLang: Reflection's AI safety tools add activation monitors and per-token content classification",
-      "url": "https://lmsys.org/blog/2026-11-30-project-iris/",
-      "image": "https://lmsys.org/images/blog/sglang-project-iris/preview.png",
-      "date": "November 30, 2026"
     }
   ]
 }

@@ -54,6 +54,16 @@
         ]
       },
       {
+        "tab": "Blog",
+        "groups": [
+          {
+            "group": "SGLang Blog",
+            "icon": "newspaper",
+            "pages": ["blog/hy4.1-flash-day0-support"]
+          }
+        ]
+      },
+      {
         "tab": "User Guide",
         "groups": [
           {

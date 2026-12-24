@@ -1,0 +1,221 @@
+---
+title: "Day-0 Support for Tencent Hy4.1-flash in SGLang"
+description: "Serve Tencent Hy4.1-flash with DFly2.1 in SGLang. Compare throughput and latency on four NVIDIA GB300 or B300 GPUs and try the BF16 quickstart."
+keywords:
+  - Hy4.1-flash
+  - Tencent
+  - DFly2.1
+  - Day-0 support
+mode: wide
+---
+
+*December 24, 2026 · SGLang Team*
+
+![Tencent Hy4.1-flash geometric diagram beside the SGLang logo and Day-0 support announcement.](/images/blog/hy4.1-flash-day0-support/cover.png)
+
+[SGLang](https://github.com/sgl-project/sglang) now supports [Tencent Hy4.1-flash](https://huggingface.co/tencent/Hy4.1-flash) for text, images, and tool calls. This multimodal mixture-of-experts model has about 220 billion total parameters (155.5B backbone, 63.5B Engram, 0.43B vision encoder, and 0.85B DFly2.1 drafter), activates roughly 12 billion per token (11.3B text + 0.43B vision), and supports a context window of 1,048,576 tokens.
+
+## Highlights
+
+- **6,000+ output tokens/s on four Blackwell GPUs with Day-0 NVFP4.** Pairing SGLang’s Blackwell decode optimizations with our Day-0 ModelOpt checkpoint ([RadixArk/Hy4.1-flash-NVFP4](https://huggingface.co/RadixArk/Hy4.1-flash-NVFP4)) delivers **6,113 output tokens/s** on 4×B300 (c=64, 2K/1K; **353 tokens/s** and **2.59 ms** p50 TPOT at c=1) and **6,038 output tokens/s** on 4×GB300, with no GSM8K or vision quality drop.
+- **Native DFly2.1 seven-token speculative decoding.** Uses Hy4.1-flash’s bundled 0.85B drafter (no separate draft checkpoint) to propose seven tokens and verify eight positions in one step, averaging **3.6–3.7 accepted tokens per step** for a **1.51×** single-request decode speedup.
+- **Day-0 stateful HiCache L2 and NVLink PD disaggregation.** Beyond basic single-node serving, SGLang supports host-memory prefix offload and restore across Hy4.1-flash’s hybrid state—unfinished DSA index blocks, Engram short-range history, and image positions—alongside single-host Mooncake 1P1D split serving for tighter streaming p99 TPOT.
+
+[Start a server](#start-a-server) or open the [Hy4.1-flash Cookbook](https://docs.sglang.io/cookbook/autoregressive/Tencent/Hy4.1-flash) for launch commands by GPU and checkpoint.
+
+## SGLang Day-0 support
+
+### Feature support
+
+| Feature | Supported modes | Coverage |
+|:--|:--|:--|
+| Multimodal input | Text and images | SGLang tracks the position of each image alongside the text tokens. |
+| Reasoning and tools | Automatic or explicit parsers | SGLang separates reasoning from the answer and parses streaming, parallel and multi-turn tool calls. |
+| Attention | Sparse and sliding window | DeepSeek Sparse Attention selects earlier positions. Local attention uses a 512-token window. |
+| Speculative decoding | DFly2.1 | The bundled 0.85B drafter proposes seven tokens per pass (`dfly_block_size=8`). Use greedy decoding and disable DFly for strict tool schemas. |
+| CUDA graphs | DFly2.1 | SGLang replays the verification step during decoding and disables prefill graphs. |
+| Quantization | NVFP4 and INT4 | NVFP4 quantizes the routed experts. The INT4 kernel depends on the GPU. |
+| Prefix reuse | HiCache L2 | Restore evicted prefixes from host memory, including the state needed to continue a conversation. |
+| Split serving | Single-host prefill and decode | Mooncake transfers cached state over NVLink between two pairs of GPUs. |
+
+### Hardware support
+
+We tested the following NVIDIA configurations. TP denotes tensor parallelism and EP denotes expert parallelism.
+
+| Setup | NVIDIA B300 | NVIDIA GB300 | NVIDIA H200 |
+|:--|:--|:--|:--|
+| GPUs | 4 | 4 | 8 |
+| Checkpoints | BF16, NVFP4, INT4 | BF16, NVFP4, INT4 | BF16, INT4 |
+| Serving layout | TP4 | TP4 | BF16 with TP8, INT4 with TP8 and EP2 |
+| INT4 experts | Triton W4A16 fallback | Triton W4A16 fallback | CUTLASS W4A8 |
+| HiCache L2 | NVFP4, host memory | NVFP4, host memory | No result reported |
+| Split serving | NVFP4, TP2 + TP2 | NVFP4, TP2 + TP2 | No result reported |
+
+## How DFly2.1 proposes seven tokens
+
+Hy4.1-flash includes its own 0.85B draft model, so you don’t need a separate checkpoint. DFly2.1 proposes several tokens at once. The more consecutive predictions the full model accepts, the further the server advances in one step.
+
+The five draft layers take the last known token (the anchor) and six masks as input. A correction step uses the preceding token to adjust each prediction. The target model then checks **eight positions** together, one for the anchor and seven for the proposals.
+
+| Stage | Token sequence |
+|:--|:--|
+| Draft input | `0  ?  ?  ?  ?  ?  ?` |
+| Target verification | `0  1  2  3  9  5  6  7` |
+
+**Figure 1.** The target checks eight positions in one pass. In this example, it accepts proposals 1 through 3, replaces 9 with 4, and discards the remaining proposals. The first mismatch determines how many draft tokens it accepts.
+
+We measured the effect of DFly2.1 on four B300 GPUs with eight technical prompts, one request at a time. With NVFP4, decode speed rose from **173.09 to 261.57 tokens/s** (1.51×). The table shows decode tokens per second for each checkpoint.
+
+| Format | DFly off | DFly on | Speedup |
+|:--|--:|--:|--:|
+| BF16 | 165.40 | 247.11 | 1.49× |
+| NVFP4 | 173.09 | 261.57 | 1.51× |
+| INT4 | 91.55 | 97.00 | 1.06× |
+
+## Serving concurrent requests
+
+### When requests queue
+
+With 64 requests arriving together, the default limit of 48 left 16 waiting. We had enough GPU memory to run all 64. On NVFP4, setting `--max-running-requests 64` increased total throughput by **42.4% on GB300**. The median wait for the first token fell from **3.09 seconds to 1.13 seconds**. We kept DFly2.1 on at both limits.
+
+| Running request limit | Output tokens/s | Median TTFT (ms) |
+|:--|--:|--:|
+| 48 | 4,239.46 | 3,090.22 |
+| 64 | 6,038.19 | 1,128.76 |
+
+**Figure 2.** Results on four GB300 GPUs with 64 concurrent requests, 2,048 input tokens, 1,024 output tokens, and NVFP4 with DFly2.1. At a limit of 48, 16 requests initially wait for a slot. Raising the limit to 64 lets the server work on the full batch.
+
+Check your prompt lengths and available KV cache before raising the running request limit.
+
+### When streaming latency matters
+
+Processing a long prompt can slow down requests that are already generating tokens. We split the same four GPUs into two pairs on one host. One pair processed prompts (prefill) and the other generated tokens (decode). Mooncake transferred the cached state over NVLink.
+
+At 32 concurrent requests on GB300, the 99th percentile of time per output token fell from **9.48 to 8.49 ms**. The median wait for the first token rose from 705 to 1,399 ms. If users care most about seeing the first word quickly, keep all four GPUs together.
+
+| Serving layout | Output tokens/s | Median TTFT (ms) | TPOT p99 (ms) |
+|:--|--:|--:|--:|
+| TP4 | 3,901.64 | 704.98 | 9.48 |
+| TP2 + TP2 | 3,644.36 | 1,399.21 | 8.49 |
+
+**Figure 3.** Splitting prefill and decode between two pairs of GPUs lowered p99 time per output token but increased the median wait for the first token. Total output on four GB300 GPUs fell from 3,901.64 to 3,644.36 tokens/s with separate workers.
+
+### Serving on eight H200 GPUs
+
+On eight NVIDIA H200 GPUs, INT4 reduced the memory used by model weights from 53.84 to 27.98 GB per GPU. At 64 concurrent requests, INT4 delivered **3,056 output tokens/s**, within 1% of BF16’s **3,080 output tokens/s**. Both runs used DFly2.1, 2,048 input tokens and 1,024 output tokens per request, with up to 48 requests running at once.
+
+Use `--tp 8` for both checkpoints. For INT4 (W4A8), add `--ep-size 2` to align the expert partitions with the 128-element quantization groups.
+
+<Accordion title="H200 throughput, latency and GSM8K results">
+
+We ran `sglang.benchmark.server_traffic` with the random dataset, temperature zero and seed 42. We flushed the cache before warmup. Throughput counts output tokens across all eight GPUs. TTFT measures the time to first token and TPOT measures the time per output token after the first. All times are in milliseconds.
+
+| Format | Input / output | Concurrency | Tokens/s | TTFT p50 | TPOT p50 | TPOT p99 |
+|:--|--:|--:|--:|--:|--:|--:|
+| BF16 | 2,048 / 1,024 | 1 | 239.79 | 194.05 | 3.94 | 4.66 |
+| BF16 | 2,048 / 1,024 | 32 | 2,580.19 | 503.18 | 9.87 | 15.68 |
+| BF16 | 2,048 / 1,024 | 64 | 3,079.77 | 3,159.66 | 13.28 | 20.24 |
+| BF16 | 16,384 / 512 | 8 | 561.73 | 1,109.26 | 10.54 | 16.26 |
+| INT4 | 2,048 / 1,024 | 1 | 220.54 | 253.06 | 4.25 | 5.00 |
+| INT4 | 2,048 / 1,024 | 32 | 2,718.08 | 544.65 | 9.61 | 14.28 |
+| INT4 | 2,048 / 1,024 | 64 | 3,055.60 | 3,327.22 | 13.63 | 20.20 |
+| INT4 | 16,384 / 512 | 8 | 506.90 | 1,066.09 | 12.80 | 20.76 |
+
+On the first 200 GSM8K questions, BF16 and INT4 each answered **187/200** correctly with DFly2.1. Mean acceptance lengths were 3.57 and 3.52 tokens, respectively. With DFly off, BF16 scored 191/200 and INT4 scored 188/200. We used 32 concurrent requests, temperature zero and a 2,048-token generation limit.
+
+</Accordion>
+
+## Reusing long prompts with HiCache
+
+Hy4.1-flash combines text with images encoded by a vision transformer. Sliding-window attention reads nearby tokens. For longer-range dependencies, DeepSeek Sparse Attention uses a compressed index to select earlier positions, and multi-head latent attention reads compact cached representations.
+
+Restoring a conversation takes more than reloading the attention cache. A prompt can end partway through a group of indexed tokens. SGLang also preserves that unfinished group, the recent token history for Engram’s short-sequence lookups, and the positions of image tokens.
+
+We tested what happens when a prefix no longer fits in GPU memory. On four B300 GPUs running NVFP4 with DFly2.1, we filled the GPU cache with unrelated prompts, then extended the original prompts by three tokens. HiCache restored the prefixes from host memory. All seven requests recovered their hidden passkeys.
+
+For four concurrent conversations with roughly 8K-token prefixes, median time to first token fell from **571 ms cold to 294 ms on restore**. The first individual restore took 2.42 seconds because it included kernel compilation. Warm up the restore path before measuring steady-state latency.
+
+On four GB300 GPUs with NVFP4, DFly2.1, and HiCache on the prefill worker, all 120 requests recovered the hidden text and stopped naturally. At eight concurrent requests, the host cache hit rate was 86.88%.
+
+## Start a server
+
+Pull the official multi-arch Day-0 image (`lmsysorg/sglang:hy4.1-flash`, x86 and Arm) or follow the [Cookbook](https://docs.sglang.io/cookbook/autoregressive/Tencent/Hy4.1-flash#install) for Python setup. This example serves BF16 on four GB300 GPUs with tensor parallelism (TP4). SGLang detects the reasoning and tool-call formats automatically. Once the server is ready, send the second command from another terminal.
+
+```bash Start the server
+sglang serve \
+  --model-path tencent/Hy4.1-flash \
+  --tp 4 \
+  --reasoning-parser auto \
+  --tool-call-parser auto \
+  --speculative-algorithm DFLY \
+  --speculative-dfly-block-size 8 \
+  --host localhost --port 30000
+```
+
+```bash Send a chat request
+curl \
+  http://localhost:30000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "tencent/Hy4.1-flash",
+    "messages": [{
+      "role": "user",
+      "content": "What is a prefix cache?"
+    }],
+    "temperature": 0,
+    "reasoning_effort": "none"
+  }'
+```
+
+Across BF16, INT4, and NVFP4, pair `--speculative-algorithm DFLY` with `--speculative-dfly-block-size 8` (matching `dfly_block_size=8`) so the target checks the anchor and seven proposals. DFly2.1 verifies tokens greedily. For sampling, strict tool schemas, or other grammar-constrained output, omit both flags.
+
+Set `reasoning_effort` to `"high"` to enable reasoning.
+
+On Blackwell, [RadixArk/Hy4.1-flash-NVFP4](https://huggingface.co/RadixArk/Hy4.1-flash-NVFP4) quantizes the routed experts with ModelOpt NVFP4 and keeps attention, vision, and DFly2.1 draft layers in BF16 (alongside the full-precision [tencent/Hy4.1-flash](https://huggingface.co/tencent/Hy4.1-flash) checkpoint). For [tencent/Hy4.1-flash-INT4](https://huggingface.co/tencent/Hy4.1-flash-INT4), the routed experts use the Triton W4A16 fallback on B300 and GB300. The [Cookbook](https://docs.sglang.io/cookbook/autoregressive/Tencent/Hy4.1-flash) includes checkpoint-specific commands, HiCache settings, and separate Mooncake settings for B300 and GB300.
+
+## Benchmark notes
+
+The following tables cover the B300 and GB300 runs on preview builds. The single-request decode test used greedy generation with a 256-token limit. The concurrent serving tests used fixed-length prompts from the `random` dataset (`--dataset-name random`) via the OpenAI chat backend in `sglang.benchmark.server_traffic`, temperature zero, seed 42, and `--mem-fraction-static 0.75`. We ignored end-of-sequence tokens to hold output length constant, flushed the cache, and warmed up before each run.
+
+<Accordion title="Throughput and latency by workload">
+
+Throughput counts output tokens across all four GPUs. TTFT is the median time to first token. The limit is the maximum number of requests the server can run at once. We used TP4 and DFly2.1 for every row.
+
+| GPUs | Input / output | Concurrency | Checkpoint | Limit | Tokens/s | TTFT (ms) |
+|:--|--:|--:|:--|--:|--:|--:|
+| GB300 | 2,048 / 1,024 | 1 | NVFP4 | 48 | 300.27 | 254.79 |
+| GB300 | 2,048 / 1,024 | 32 | NVFP4 | 48 | 3,901.64 | 704.98 |
+| GB300 | 2,048 / 1,024 | 64 | NVFP4 | 48 | 4,239.46 | 3,090.22 |
+| GB300 | 2,048 / 1,024 | 64 | NVFP4 | 64 | 6,038.19 | 1,128.76 |
+| GB300 | 16,384 / 512 | 8 | NVFP4 | 48 | 915.33 | 898.19 |
+
+The table below reports the latest 4×B300 TP4 NVFP4 + DFly2.1 run with decode-kernel optimizations (`--max-running-requests 64`, `2,048 / 1,024`, `--dataset-name random`).
+
+| GPUs | Input / output | Concurrency | Checkpoint | Limit | Tokens/s | TPOT p50 (ms) |
+|:--|--:|--:|:--|--:|--:|--:|
+| B300 | 2,048 / 1,024 | 1 | NVFP4 | 64 | 352.63 | 2.59 |
+| B300 | 2,048 / 1,024 | 32 | NVFP4 | 64 | 4,067.73 | 6.15 |
+| B300 | 2,048 / 1,024 | 64 | NVFP4 | 64 | 6,112.90 | 7.75 |
+
+We measured 128 requests at concurrency 64 and 64 requests at concurrency 32, excluding warmup. In the separate B300 eviction test, we set `--max-total-tokens 49152` and `--hicache-ratio 6.0` to force restores from host memory.
+
+</Accordion>
+
+<Accordion title="GSM8K, vision, and tool calls">
+
+We ran the same first 200 GSM8K test questions with TP4, DFly2.1, temperature zero, concurrency 24, and a 2,048-token generation limit. Every question counted, including responses that reached the limit. Acceptance length is the mean number of tokens committed per verification step.
+
+| GPUs | Checkpoint | Correct | Normal stops | Hit limit | Acceptance length | Vision |
+|:--|:--|--:|--:|--:|--:|--:|
+| GB300 | BF16 | 186/200 | 185 | 15 | 3.6372 | 10/10 |
+| GB300 | NVFP4 | 191/200 | 191 | 9 | 3.7007 | 10/10 |
+| GB300 | INT4 | 186/200 | 186 | 14 | 3.6382 | 9/10 |
+| B300 | BF16 | 186/200 | 186 | 14 | 3.6552 | 10/10 |
+| B300 | NVFP4 | 191/200 | 191 | 9 | 3.6881 | 10/10 |
+| B300 | INT4 | 187/200 | 187 | 13 | 3.6415 | 9/10 |
+
+On B300, every missed answer hit the token limit. All three checkpoints answered correctly on the 185 questions where all three finished normally. On GB300, one BF16 answer was correct when it hit the limit. This sample says more about finishing within the token budget than about any accuracy advantage from quantization.
+
+The vision checks covered multiple images, aspect ratios, and resizing. The INT4 miss on each platform reached the generation limit. On B300, automatic and explicit Hunyuan parsers agreed on all 14 tool-call and reasoning cases for BF16 and NVFP4.
+
+</Accordion>

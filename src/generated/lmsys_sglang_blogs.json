@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T12:03:10.470674Z",
+  "generatedAt": "2026-12-24T00:05:10.748842Z",
   "sourceRepo": "https://github.com/lm-sys/lm-sys.github.io/tree/main/blog",
   "keywords": [
     "sglang",
@@ -10,9 +10,16 @@
     "sglang diffusion"
   ],
   "maxCards": 6,
-  "totalBlogFilesScanned": 159,
+  "totalBlogFilesScanned": 160,
   "cardsPublished": 6,
   "posts": [
+    {
+      "slug": "2026-12-23-deepseek-v41-flash-h200-1p1d",
+      "title": "Optimizing DeepSeek-V4.1-Flash on H200 with SGLang PD Disaggregation \u2014 Part II",
+      "url": "https://lmsys.org/blog/2026-12-23-deepseek-v41-flash-h200-1p1d/",
+      "image": "https://lmsys.org/images/blog/deepseek-v41-flash-h200-1p1d/cover.png",
+      "date": "December 23, 2026"
+    },
     {
       "slug": "2026-12-16-glm53-mxfp4-h200",
       "title": "Efficient GLM-5.3-Flash-MXFP4 Serving on H200: Turning Memory Savings into Throughput",
@@ -47,13 +54,6 @@
       "url": "https://lmsys.org/blog/2026-12-02-paged-experts/",
       "image": "https://lmsys.org/images/blog/sglang-paged-experts/cover.png",
       "date": "December 2, 2026"
-    },
-    {
-      "slug": "2026-12-01-amazon-ergo",
-      "title": "SGLang and Miles Add Day-0 Support for Amazon Ergo",
-      "url": "https://lmsys.org/blog/2026-12-01-amazon-ergo/",
-      "image": "https://lmsys.org/images/blog/amazon-ergo/cover.png",
-      "date": "December 1, 2026"
     }
   ]
 }

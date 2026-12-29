@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T00:06:13.939149Z",
+  "generatedAt": "2026-12-29T00:05:12.885661Z",
   "sourceRepo": "https://github.com/lm-sys/lm-sys.github.io/tree/main/blog",
   "keywords": [
     "sglang",
@@ -10,9 +10,16 @@
     "sglang diffusion"
   ],
   "maxCards": 6,
-  "totalBlogFilesScanned": 160,
+  "totalBlogFilesScanned": 161,
   "cardsPublished": 6,
   "posts": [
+    {
+      "slug": "2026-12-29-magi-2-day0-support",
+      "title": "SGLang Diffusion and Miles Add Day-0 Support for MAGI-2",
+      "url": "https://lmsys.org/blog/2026-12-29-magi-2-day0-support/",
+      "image": "https://lmsys.org/images/blog/magi-2-day0-support/cover.png",
+      "date": "December 29, 2026"
+    },
     {
       "slug": "2026-12-23-deepseek-v41-flash-h200-1p1d",
       "title": "Optimizing DeepSeek-V4.1-Flash on H200 with SGLang PD Disaggregation \u2014 Part II",
@@ -47,13 +54,6 @@
       "url": "https://lmsys.org/blog/2026-12-04-sglang-v1/",
       "image": "https://lmsys.org/images/blog/sglang-v1/cover.png",
       "date": "December 4, 2026"
-    },
-    {
-      "slug": "2026-12-02-paged-experts",
-      "title": "Paged Experts: Serving MoE Models Larger Than Your GPU in SGLang",
-      "url": "https://lmsys.org/blog/2026-12-02-paged-experts/",
-      "image": "https://lmsys.org/images/blog/sglang-paged-experts/cover.png",
-      "date": "December 2, 2026"
     }
   ]
 }
